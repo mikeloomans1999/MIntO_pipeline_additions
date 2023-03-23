@@ -85,7 +85,7 @@ def get_faa_file_path(shime_dir, sample):
     try:
         file_of_interest = glob.glob(file_search_path)[0]
     except:
-        print(sample + ' File was not found')
+        # print(sample + ' File was not found')
         file_of_interest = ''
     return file_of_interest
 
@@ -149,8 +149,7 @@ def read_write_faa(boolean_matrix, day, diet, shime_dir, output_folder):
         absolute_mag_file_path = get_faa_file_path(shime_dir, mag_file_name)
         try:
             mag_dict = read_faa_to_dict(absolute_mag_file_path)
-        except:
-            print(absolute_mag_file_path)
+#            print(absolute_mag_file_path)
             continue
         aa_seq_dict = {**aa_seq_dict, **mag_dict}  # merge so there are no duplicate sequences.
 
@@ -210,9 +209,4 @@ boolean_matrix.to_csv(path.join(output_folder, 'binary_matrix_file.tsv') , sep='
 
 # Merge and concatenate
 merge_write_mags(boolean_matrix, output_folder, diet, shime_dir, processes)
-
-# Calculate alpha and beta diversity. 
-
-
-
 
