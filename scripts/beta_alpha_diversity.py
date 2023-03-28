@@ -6,6 +6,7 @@ import multiprocessing
 from collections import defaultdict
 from os import makedirs, path
 from multiprocessing import Pool
+from scipy.spatial.distance import pdist, squareform
 
 import numpy as np
 import pandas as pd
@@ -74,6 +75,43 @@ shime_dir = args.shime_dir
 processes = args.processes
 threshold = args.threshold
 
+def read_matrix_file(filename):
+    """
+    This function reads a boolean matrix file with rows representing unique species and columns representing unique
+    samples using pandas.
+    """
+    matrix = pd.read_csv(filename, sep='\t', index_col=0)
+    return matrix
 
 
+def alpha_diversity(matrix, sample_names):
+    """
+    This function calculates the alpha diversity of a boolean matrix where the rows represent unique species and the
+    columns represent unique samples.
+    """
+    num_rows, num_cols = matrix.shape
+    num_unique_rows = matrix.drop_duplicates().shape[0]
+    alpha_diversity = num_unique_rows / num_rows
+    return alpha_diversity
+
+
+def beta_diversity(matrix, sample_names):
+    """
+    This function calculates the beta diversity of a boolean matrix where the rows represent unique species and the
+    columns represent unique samples.
+    """
+    dist_matrix = pdist(matrix.transpose(), metric='jaccard')
+    beta_diversity = squareform(dist_matrix)
+    beta_diversity = pd.DataFrame(beta_diversity, index=sample_names, columns=sample_names)
+    return beta_diversity
+
+# Read the boolean matrix from the TSV file
+matrix = pd.read_csv(filename, sep='\t', index_col=0)
+sample_names = list(matrix.columns)
+
+# Calculate alpha diversity
+alpha_div = alpha_diversity(matrix, sample_names)
+
+# Calculate beta diversity
+beta_div = beta_diversity(matrix, sample_names)
 

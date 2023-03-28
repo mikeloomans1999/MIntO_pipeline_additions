@@ -97,19 +97,19 @@ def read_faa_to_dict(faa_file_path):
     # If the faa file exists, append its contents to the output file
     seq_id = ''
     sequence = ''
-    aa_seq_dict={}
+    seq_dict={}
     with open(faa_file_path, 'r') as faa_file:
         for line in faa_file:
             line = line.strip()
             if line.startswith('>'):
                 if sequence:
-                    aa_seq_dict[seq_id] = sequence
+                    seq_dict[seq_id] = sequence
                     sequence = ''
                 seq_id = line[1:]
             else:
                 sequence += line
-        aa_seq_dict[seq_id] = sequence  # Add last sequence to dictionary                    
-    return aa_seq_dict
+        seq_dict[seq_id] = sequence  # Add last sequence to dictionary                    
+    return seq_dict
 
 def find_dict_overlap(dict1, dict2): # Redundant as of yet. 
     """
@@ -149,7 +149,8 @@ def read_write_faa(boolean_matrix, day, diet, shime_dir, output_folder):
         absolute_mag_file_path = get_faa_file_path(shime_dir, mag_file_name)
         try:
             mag_dict = read_faa_to_dict(absolute_mag_file_path)
-#            print(absolute_mag_file_path)
+        except:
+#           print(absolute_mag_file_path)
             continue
         aa_seq_dict = {**aa_seq_dict, **mag_dict}  # merge so there are no duplicate sequences.
 

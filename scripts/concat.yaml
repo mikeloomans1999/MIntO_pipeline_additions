@@ -1,0 +1,10 @@
+######################
+# General settings
+######################
+local_dir: /projects/arumugam/scratch/mnc390/minto_testing/ibd_tutorial
+minto_dir: /projects/arumugam/people/mnc390/minto_general/MIntO
+relative_best_hit_file: /projects/arumugam/data/microbiome/processed/SHIME/Diet1/metaG/profiles/Combined.Diet1_hybrid_MAGs_v3.p95.besthit.profile.genome.rel.prop.txt
+prokka_dir: /projects/arumugam/data/microbiome/processed/SHIME/Diet1/metaG/9-MAGs-post-analysis-prokka
+output_folder: /projects/arumugam/people/mnc390/minto_general/pipeline_additions_minto/script_output
+threshold: 0 # The predefined value for the best hit relevance threshold is 0. 
+DIVERSITY_threads: 12
