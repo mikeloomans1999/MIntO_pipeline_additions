@@ -2,12 +2,8 @@
 import argparse
 import glob
 import itertools
-import multiprocessing
-from collections import defaultdict
 from os import makedirs, path
 from multiprocessing import Pool
-
-import numpy as np
 import pandas as pd
 
 
@@ -17,13 +13,12 @@ import pandas as pd
 
 def read_params():
     p = argparse.ArgumentParser(description = ( 
-        """ Given a relative best hit file [--relative_best_hit_file] for MAGs and associated shime directory [--shime_dir]
+        """ Given a relative best hit file [--relative_best_hit_file] for MAGs and associated local directory [--local_dir]
         with a given output directory [--output_folder] it transforms the relative best hit matrix into a boolean matrix
-        using a threshold [--threshold]. The various faa files are concatenated per day and diet, this can be done in parallel 
+        using a threshold [--threshold]. The various faa files are concatenated per day, this can be done in parallel 
         with the [--processes] option. 
         """),
         formatter_class = argparse.ArgumentDefaultsHelpFormatter )
-    
     
     p.add_argument(
         "-i",
@@ -39,8 +34,8 @@ def read_params():
     )
     p.add_argument(
         "-s",
-        '--shime_dir',
-        help='Directory that contains the aminoacid and MAG profiles of each sample for the specific diet.',
+        '--local_dir',
+        help='Directory that contains the aminoacid and MAG profiles of each sample.',
         type=str
     )
     p.add_argument(
@@ -76,12 +71,12 @@ def create_boolean_matrix(df, threshold):
     boolean_matrix.index = index
     return boolean_matrix
 
-def get_faa_file_path(shime_dir, sample):
+def get_faa_file_path(local_dir, sample):
     """
     Get the faa file from a given directory and sample.                       
     """
 
-    file_search_path = path.join(shime_dir, sample, '*.faa')
+    file_search_path = path.join(local_dir, sample, '*.faa')
     try:
         file_of_interest = glob.glob(file_search_path)[0]
     except:
@@ -111,16 +106,6 @@ def read_faa_to_dict(faa_file_path):
         seq_dict[seq_id] = sequence  # Add last sequence to dictionary                    
     return seq_dict
 
-def find_dict_overlap(dict1, dict2): # Redundant as of yet. 
-    """
-    Get overlap between two dictionaries. 
-    """
-    overlap = {}
-    for key in dict1:
-        # Find seq_id match and check if the sequences are the same. 
-        if key in dict2 and dict1[key] == dict2[key]:
-            overlap[key] = dict1[key]
-    return overlap
 
 def write_faa_from_dict(dict_obj, output_file):
     """
@@ -132,12 +117,12 @@ def write_faa_from_dict(dict_obj, output_file):
             f.write('>' + key + '\n')
             f.write(value + '\n')
 
-def read_write_faa(boolean_matrix, day, diet, shime_dir, output_folder):
+def read_write_faa(boolean_matrix, day, local_dir, output_folder):
     """
     Read the different .faa files concat those files and write the concatenated files to the out_dir. 
     """
     aa_seq_dict = {}
-    dir_output_file = path.join(output_folder, diet + '_' + day + '_merged_mags.faa')
+    output_file = path.join(output_folder, day + '_merged_mags.faa')
     mag_dirs = boolean_matrix.index
 
     # get list of mag files specific for each day.
@@ -146,23 +131,31 @@ def read_write_faa(boolean_matrix, day, diet, shime_dir, output_folder):
     # Read each mag file and make a sum mag file.
     for mag_file_name in filtered_mag_files_names:
         # Read faa file and concat
-        absolute_mag_file_path = get_faa_file_path(shime_dir, mag_file_name)
-        try:
+        absolute_mag_file_path = get_faa_file_path(local_dir, mag_file_name)
+        if "unknown" not in mag_file_name:
             mag_dict = read_faa_to_dict(absolute_mag_file_path)
-        except:
-#           print(absolute_mag_file_path)
-            continue
         aa_seq_dict = {**aa_seq_dict, **mag_dict}  # merge so there are no duplicate sequences.
-
-
     # write aa seq dict
-    write_faa_from_dict(aa_seq_dict, dir_output_file)
+    write_faa_from_dict(aa_seq_dict, output_file)
 
     # return aa seq dict
     return aa_seq_dict
 
+def read_or_write_merge_faa(boolean_matrix, day, local_dir, output_folder):
+    """
+    Read the previously created merged faa file for one day if this file does not exist you will create it. 
+    """
 
-def merge_write_mags(boolean_matrix, output_folder, diet, shime_dir, processes):
+    if not path.join(output_folder, day + '_merged_mags.faa').exists():
+        # If the merged faa file does not exist this function will write it and return the merged faa file. 
+        day_merge_faa = read_write_faa(boolean_matrix, day, local_dir, output_folder)
+    else:
+        # The merged faa file already exists so it can be read to memory and returned for final merge between all days. 
+        output_file = path.join(output_folder, day + '_merged_mags.faa')
+        day_merge_faa = read_faa_to_dict(output_file)
+    return day_merge_faa
+
+def merge_write_mags(boolean_matrix, output_folder, local_dir, processes):
     """
     Divide tasks into different days and get the faa files per day for intersect and merge operations.
     """
@@ -172,15 +165,14 @@ def merge_write_mags(boolean_matrix, output_folder, diet, shime_dir, processes):
 
     with Pool(processes) as p:  # Create pool
         # make and write a faa dir per day.
-        faa_dicts = p.starmap(read_write_faa, zip(itertools.repeat(boolean_matrix), days, itertools.repeat(diet),
-                                                  itertools.repeat(shime_dir), itertools.repeat(output_folder)))
+        faa_dicts = p.starmap(read_or_write_merge_faa, zip(itertools.repeat(boolean_matrix), days,
+                                                  itertools.repeat(local_dir), itertools.repeat(output_folder)))
 
     for faa_dict in faa_dicts:
         merged_dict.update(faa_dict)
 
-    merged_faa_file_path = path.join(output_folder, diet + '_all_merged_mags.faa')
+    merged_faa_file_path = path.join(output_folder, 'all_merged_mags.faa')
     write_faa_from_dict(merged_dict, merged_faa_file_path)
-
 
 ###########################################
 # Reading params and performing functions #
@@ -191,17 +183,13 @@ args = read_params()
 
 relative_best_hit_file = args.relative_best_hit_file
 output_folder = args.output_folder
-shime_dir = args.shime_dir
+local_dir = args.local_dir
 processes = args.processes
 threshold = args.threshold
-
 
 # Make output dir if it does not exist yet. 
 if not path.exists(output_folder):
     makedirs(output_folder, exist_ok=True)
-
-diet = [directory for directory in shime_dir.split('/') if 'Diet' in directory][0]
-
 
 # Read the best hit file using Pandas
 df = pd.read_csv(relative_best_hit_file, delimiter='\t', header=0, index_col=0)
@@ -209,5 +197,5 @@ boolean_matrix = create_boolean_matrix(df, threshold)
 boolean_matrix.to_csv(path.join(output_folder, 'binary_matrix_file.tsv') , sep='\t')
 
 # Merge and concatenate
-merge_write_mags(boolean_matrix, output_folder, diet, shime_dir, processes)
+merge_write_mags(boolean_matrix, output_folder, local_dir, processes)
 

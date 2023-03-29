@@ -18,9 +18,9 @@ import pandas as pd
 
 def read_params():
     p = argparse.ArgumentParser(description = ( 
-        """ Given a relative best hit file [--relative_best_hit_file] for MAGs and associated shime directory [--shime_dir]
+        """ Given a relative best hit file [--relative_best_hit_file] for MAGs and associated local directory [--local_dir]
         with a given output directory [--output_folder] it transforms the relative best hit matrix into a boolean matrix
-        using a threshold [--threshold]. The various faa files are concatenated per day and diet, this can be done in parallel 
+        using a threshold [--threshold]. The various faa files are concatenated per day, this can be done in parallel 
         with the [--processes] option. 
         """),
         formatter_class = argparse.ArgumentDefaultsHelpFormatter )
@@ -40,8 +40,8 @@ def read_params():
     )
     p.add_argument(
         "-s",
-        '--shime_dir',
-        help='Directory that contains the aminoacid and MAG profiles of each sample for the specific diet.',
+        '--local_dir',
+        help='Directory that contains the aminoacid and MAG profiles of each sample.',
         type=str
     )
     p.add_argument(
@@ -71,47 +71,51 @@ args = read_params()
 
 relative_best_hit_file = args.relative_best_hit_file
 output_folder = args.output_folder
-shime_dir = args.shime_dir
+local_dir = args.local_dir
 processes = args.processes
 threshold = args.threshold
 
-def read_matrix_file(filename):
+def beta_diversity(df):
     """
-    This function reads a boolean matrix file with rows representing unique species and columns representing unique
-    samples using pandas.
+    Calculate beta diversity from a pandas DataFrame containing relative proportions. 
+    Each column represents species and each row a different sample. 
     """
-    matrix = pd.read_csv(filename, sep='\t', index_col=0)
-    return matrix
+    # Calculate the Jaccard distance between each column of the DataFrame
+    distance_matrix = pdist(df, metric='braycurtis')
+
+    # Convert distance to similarity matrix
+    distance_matrix_sim = 1 - squareform(distance_matrix)
+
+    distance_matrix_df = pd.DataFrame(distance_matrix_sim, index = df.index, columns=df.index)
+    return distance_matrix_df
 
 
-def alpha_diversity(matrix, sample_names):
+def alpha_diversity(proportions):
     """
-    This function calculates the alpha diversity of a boolean matrix where the rows represent unique species and the
-    columns represent unique samples.
+    Calculate alpha diversity from a boolean pandas DataFrame, with the columns being samples and the rows indicating different MAGs.
     """
-    num_rows, num_cols = matrix.shape
-    num_unique_rows = matrix.drop_duplicates().shape[0]
-    alpha_diversity = num_unique_rows / num_rows
-    return alpha_diversity
-
-
-def beta_diversity(matrix, sample_names):
-    """
-    This function calculates the beta diversity of a boolean matrix where the rows represent unique species and the
-    columns represent unique samples.
-    """
-    dist_matrix = pdist(matrix.transpose(), metric='jaccard')
-    beta_diversity = squareform(dist_matrix)
-    beta_diversity = pd.DataFrame(beta_diversity, index=sample_names, columns=sample_names)
-    return beta_diversity
+    proportions = [value for value in proportions if value !=0]
+    
+    # Calculate the Shannon entropy of the distribution of True values for each column (sample)
+    alpha_div = -np.sum(proportions * np.log2(proportions), axis=0)
+    return alpha_div
 
 # Read the boolean matrix from the TSV file
-matrix = pd.read_csv(filename, sep='\t', index_col=0)
-sample_names = list(matrix.columns)
+matrix = pd.read_csv(relative_best_hit_file, delimiter='\t', header=0, index_col=0)
 
 # Calculate alpha diversity
-alpha_div = alpha_diversity(matrix, sample_names)
+for sample in matrix.columns:   
+    alpha_div = alpha_diversity(matrix[sample].to_list())
 
-# Calculate beta diversity
-beta_div = beta_diversity(matrix, sample_names)
+alpha_diversity_list = [alpha_diversity(matrix[sample].to_list()) for sample in matrix.columns]
 
+with open(path.join(output_folder, "alpha_diversity.tsv"), 'w') as alpha_diversity_file:
+    alpha_diversity_file.write("Sample\tAlpha Diversity\n")  # Write header
+    
+    for sample, alpha_val in zip(matrix.columns, alpha_diversity_list):
+        alpha_diversity_file.write(f"{sample}\t{alpha_val}\n")
+
+
+# Calculate beta diversity, transpose the dataframe so sample names are the index. 
+beta_div_df = beta_diversity(matrix.T)
+beta_div_df.to_csv(path.join(output_folder, "beta_diversity.tsv"), sep="/t")
