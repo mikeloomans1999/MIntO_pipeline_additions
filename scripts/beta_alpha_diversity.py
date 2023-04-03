@@ -61,7 +61,6 @@ def read_params():
     )
     return p.parse_args()
 
-
 ###########################################
 # Reading params and performing functions #
 ###########################################

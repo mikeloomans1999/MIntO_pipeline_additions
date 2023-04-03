@@ -5,50 +5,58 @@ concatenating and merging of .faa files.
 
 Author: Mike Loomans
 '''
+
+# Imports
+from os import path
+
 # Get common config variables
 # These are:
-#   config_path, project_id, omics, working_dir, local_dir, minto_dir, script_dir, metadata
+#   config_path, project_id, omics, working_dir, local_dir, minto_dir, script_dir, metadata, relative_best_hit_file
 include: 'config_parser.smk'
 
-# We need the main dir and the output dir of the local directory. 
-mag_merge_script = 'mag_abundance_merge_per_day.py' # From conda environment. 
-# Define all outputs. 
-def concat_best_hit_mags():
-    result = expand("{wd}/{omics}/1-trimmed/{sample}/{sample}.{group}.paired.fq.gz", 
-                    wd = working_dir,
-                    omics = omics,
-                    sample = config["ILLUMINA"] if "ILLUMINA" in config else [],
-                    group=['1', '2']
-                    )
+# input
+relative_best_hit_file = config["relative_best_hit_file"]
+omics = config["omics"]
+local_dir = config["local_dir"]
+minto_dir = config["minto_dir"]
+threshold = config["threshold"] # Crashes program for some reason. 
+working_dir = config["working_dir"]
+omics = config["omics"]
+diet = config["diet"]
 
-def merged_faa_files_output():
+mag_merge_script = "/projects/arumugam/people/mnc390/minto_general/pipeline_additions_minto/scripts/mag_abundance_merge_per_day.py"
+output_dir = "{}/{}/{}".format(local_dir, omics, "9-1-MAGS-post-analysis-sequence-merge")
+mag_dir = "{}/{}/{}/{}".format(working_dir, diet, omics, "9-MAGs-post-analysis-prokka")
+threads = config["threads"]
 
-    output_files = [diet + '_' + day + '_merged_mags.faa']
-    result=expand("{output_folder}/metaG/9-MAGs-post-analysis-prokka/{}")
+# output
+boolean_matrix_path = os.path.join(output_dir, "boolean_matrix_{}.tsv".format(threshold))
+print(boolean_matrix_path)
+merged_days_path =  os.path.join(output_dir, "all_merged_mags.faa")
 
-def boolean_matrix():
-    result=output_file(output_file)
-
-rule all:
-    input:
-        output_file,
-        merged_faa_files_output()
-        
 rule create_boolean_matrix:
     input:
         relative_best_hit_file = relative_best_hit_file,
-        local_dir = local_dir,
-        threshold = threshold
+        mag_dir = mag_dir,
+        mag_merge_script = mag_merge_script
+        
+    params:
+        threshold = str(threshold)
+        
     output:
-        boolean_matrix = f"{output_folder}/boolean_matrix.txt"
-        # What does my output look like
-        output_dir = expand("{local_dir}/metaG/9-1-MAGS-post-analysis-sequence-merge/{}")
+        boolean_matrix_path = boolean_matrix_path,
+        merged_days_path = merged_days_path 
+        
+    threads:
+        threads
+        
     shell:
         """
-        mkdir -p {output_dir}
-         {mag_merge_script}
-        --relative_best_hit_file {input.relative_best_hit_file} 
-        --local_dir {input.local_dir}
-        --output_dir {output_dir}
-        --threshold {threshold}
+        outdir=$(dirname {output.boolean_matrix_path})        
+        mkdir -p $outdir            
+        python3 {mag_merge_script} \
+            --relative_best_hit_file {input.relative_best_hit_file} \
+            --mag_dir {input.mag_dir} \
+            --processes {threads} \
+            --output_dir $outdir
         """
