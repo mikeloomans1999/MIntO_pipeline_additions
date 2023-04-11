@@ -69,15 +69,29 @@ if config['METADATA'] is not None:
         metadata=config["METADATA"]
 
 # relative best hit
-if config['relative_best_hit_file'] is None:
-    print('WARNING in ', config_path, ': relative_best_hit_file variable is empty. Samples will be analyzed excluding the metadata.')
-    metadata=config["relative_best_hit_file"]
-    #metadata="None"
-elif config['relative_best_hit_file'] == "None":
-    print('WARNING in ', config_path, ': relative_best_hit_file variable is empty. Samples will be analyzed excluding the metadata.')
-    metadata=config["relative_best_hit_file"]
-if config['METADATA'] is not None:
-    if path.exists(config['relative_best_hit_file']) is False:
-        print('ERROR in ', config_path, ': relative_best_hit_file variable path does not exit. Please, complete ', config_path)
+if config['relative_best_hit_path'] is None:
+    print('WARNING in ', config_path, ': relative_best_hit_path variable is empty. ')
+    relative_best_hit_path=config["relative_best_hit_path"]
+elif config['relative_best_hit_path'] == "None":
+    print('WARNING in ', config_path, ': relative_best_hit_path variable is empty. ')
+    relative_best_hit_path=config["relative_best_hit_path"]
+if config['relative_best_hit_path'] is not None:
+    if path.exists(config['relative_best_hit_path']) is False:
+        print('ERROR in ', config_path, ': relative_best_hit_path variable path does not exit. Please, complete ', config_path)
     else:
-        metadata=config["relative_best_hit_file"]
+        relative_best_hit_path=config["relative_best_hit_path"]
+        
+# Beta diversity metrix
+list_metrics = ["unifrac","wunifrac","dpcoa","jsd","manhattan","euclidean","canberra","bray","kulczynski","jaccard"
+,"gower","altGower","morisita","horn","mountford","raup","binomial","chao","cao","maximum","binary","minkowski"]
+if config['beta_diversity_metric'] is None:
+    print('WARNING in ', config_path, ': beta_diversity_metric variable is empty. ')
+    beta_diversity_metric=config["beta_diversity_metric"]
+elif config['beta_diversity_metric'] == "None":
+    print('WARNING in ', config_path, ': beta_diversity_metric variable is empty. ')
+    beta_diversity_metric=config["beta_diversity_metric"]
+if config['beta_diversity_metric'] is not None:
+    if config['beta_diversity_metric'] in list_metrics:
+        beta_diversity_metric=config["beta_diversity_metric"]
+    else:
+        print('ERROR in ', beta_diversity_metric, ': beta_diversity_metric metric does not exit. Please, complete ', beta_diversity_metric)

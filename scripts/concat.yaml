@@ -5,9 +5,13 @@ PROJECT: IBD_tutorial
 working_dir: /projects/arumugam/data/microbiome/processed/SHIME
 omics: metaG
 METADATA: /projects/arumugam/scratch/mnc390/minto_testing/ibd_tutorial_binning_prep_error/tutorial_metadata.txt
-local_dir: /projects/arumugam/people/mnc390/minto_general/pipeline_additions_minto
+local_dir: /projects/arumugam/scratch/mnc390/minto_testing/output_test
 minto_dir: /projects/arumugam/people/mnc390/minto_general/MIntO
-relative_best_hit_file: /projects/arumugam/data/microbiome/processed/SHIME/Diet1/metaG/profiles/Combined.Diet1_hybrid_MAGs_v3.p95.besthit.profile.genome.rel.prop.txt
+relative_best_hit_path: /projects/arumugam/data/microbiome/processed/SHIME/Diet1/metaG/profiles/Combined.Diet1_hybrid_MAGs_v3.p95.besthit.profile.genome.rel.prop.txt
 diet: Diet1
+# Possible beta diversity metric abbreviation for the phyloseq distance function used. 
+# "unifrac","wunifrac","dpcoa","jsd","manhattan","euclidean","canberra","bray","kulczynski","jaccard"
+# ,"gower","altGower","morisita","horn","mountford","raup","binomial","chao","cao","maximum","binary","minkowski"
+beta_diversity_metric: jaccard
 threshold: 0 # The predefined value for the best hit relevance threshold is 0. 
 threads: 24

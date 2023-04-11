@@ -133,8 +133,8 @@ def merge_faa(boolean_matrix, day, mag_dir, output_dir):
         absolute_mag_file_path = get_faa_file_path(mag_dir, mag_file_name)
         if absolute_mag_file_path != "":
             mag_dict = read_faa_to_dict(absolute_mag_file_path)
-        else:
-            '(mag_file_name, " does not exist in given mag direcory")
+        elif "Unknown" not in mag_file_name:
+            print(mag_file_name, "does not exist in given mag direcory")
            
         aa_seq_dict = {**aa_seq_dict, **mag_dict}  # merge so there are no duplicate sequences.
     # write aa seq dict
@@ -148,7 +148,6 @@ def read_or_merge_faa(boolean_matrix, day, mag_dir, output_dir):
     Read the previously created merged faa file for one day if this file does not exist you will create it. 
     """
     merged_faa_day_path = path.join(output_dir, day + '_merged_mags.faa')
-    
     if not path.exists(merged_faa_day_path):
         # If the merged faa file does not exist this function will write it and return the merged faa file. 
         merged_faa_day_file = merge_faa(boolean_matrix, day, mag_dir, output_dir)
@@ -157,7 +156,7 @@ def read_or_merge_faa(boolean_matrix, day, mag_dir, output_dir):
         merged_faa_day_file = read_faa_to_dict(merged_faa_day_path)
     return merged_faa_day_file
 
-def merge_write_mags(boolean_matrix, output_dir, mag_dir, processes):
+def merge_write_mags(boolean_matrix, output_dir, mag_dir, processes, threshold):
     """
     Divide tasks into different days and get the faa files per day for intersect and merge operations.
     """
@@ -173,7 +172,7 @@ def merge_write_mags(boolean_matrix, output_dir, mag_dir, processes):
     for faa_dict in faa_dicts:
         merged_dict.update(faa_dict)
 
-    merged_faa_file_path = path.join(output_dir, 'all_merged_mags.faa')
+    merged_faa_file_path = path.join(output_dir, 'all_merged_mags_{}.faa'.format(threshold))
     write_faa_from_dict(merged_dict, merged_faa_file_path)
 
 ###########################################
@@ -195,5 +194,5 @@ boolean_matrix = create_boolean_matrix(df, threshold)
 boolean_matrix.to_csv(path.join(output_dir, 'boolean_matrix_{}.tsv'.format(threshold)) , sep='\t')
 
 # Merge and concatenate
-merge_write_mags(boolean_matrix, output_dir, mag_dir, processes)
+merge_write_mags(boolean_matrix, output_dir, mag_dir, processes, threshold)
 
