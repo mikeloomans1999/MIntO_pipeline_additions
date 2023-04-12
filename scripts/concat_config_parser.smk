@@ -5,11 +5,18 @@ Reading of beta and alpha diversity paramters.
 Authors: Carmen Saenz, Mani Arumugam
 '''
 import snakemake
+import pandas as pd 
 
 config_path = 'configuration yaml file' # + args[args_idx+1]
 print(" *******************************")
 print(" Reading configuration yaml file: ", config_path)
 print(" *******************************")
+
+def check_strings_in_list(str_list, main_str):
+    for string in str_list:
+        if string not in main_str:
+            return False
+    return True
 
 
 # Variables from configuration yaml file
@@ -81,7 +88,7 @@ if config['relative_best_hit_path'] is not None:
     else:
         relative_best_hit_path=config["relative_best_hit_path"]
         
-# Beta diversity metrix
+# Beta diversity matrix
 list_metrics = ["unifrac","wunifrac","dpcoa","jsd","manhattan","euclidean","canberra","bray","kulczynski","jaccard"
 ,"gower","altGower","morisita","horn","mountford","raup","binomial","chao","cao","maximum","binary","minkowski"]
 if config['beta_diversity_metric'] is None:
@@ -95,3 +102,19 @@ if config['beta_diversity_metric'] is not None:
         beta_diversity_metric=config["beta_diversity_metric"]
     else:
         print('ERROR in ', beta_diversity_metric, ': beta_diversity_metric metric does not exit. Please, complete ', beta_diversity_metric)
+
+# Requested samples
+if config['requested_samples'] is None:
+    print('WARNING in ', config_path, ': requested_samples variable is empty. ')
+    requested_samples=config["requested_samples"]
+elif config['requested_samples'] == "None":
+    print('WARNING in ', config_path, ': requested_samples variable is empty. ')
+    requested_samples=config["requested_samples"]
+if config['requested_samples'] is not None:
+    list_samples = pd.read_csv(relative_best_hit_path, sep="\t").columns.tolist()[1:]
+    if config['requested_samples'] == "all":
+        requested_samples=config["requested_samples"]
+    elif check_strings_in_list(config['requested_samples'].split(","), list_samples):
+        requested_samples=config["requested_samples"]
+    else:
+        print('ERROR in ', requested_samples, ': requested_samples metric does not exit. Please, complete ', beta_diversity_metric)

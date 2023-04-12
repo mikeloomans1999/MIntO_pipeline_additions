@@ -12,17 +12,18 @@ from os import path
 # Get common config variables
 # These are:
 #   config_path, project_id, omics, working_dir, local_dir, minto_dir, script_dir, metadata, relative_best_hit_path
-include: 'config_parser.smk'
+include: 'concat_config_parser.smk'
 
 # Input
 relative_best_hit_path = config["relative_best_hit_path"]
 omics = config["omics"]
 local_dir = config["local_dir"]
 minto_dir = config["minto_dir"]
-threshold = config["threshold"]
+threshold = float(config["threshold"])
 working_dir = config["working_dir"]
 omics = config["omics"]
 diet = config["diet"]
+requested_samples = config["requested_samples"]
 
 # Input concat
 mag_concat_script = path.join(minto_dir, "scripts/mag_abundance_merge.py")
@@ -56,8 +57,9 @@ rule create_boolean_matrix:
         mag_dir = mag_dir,
         
     params:
-        threshold = str(threshold)
-        
+        threshold = str(threshold),
+        samples = requested_samples
+
     output:
         boolean_matrix_path = boolean_matrix_path,
         merged_days_path = merged_days_path 
@@ -72,12 +74,16 @@ rule create_boolean_matrix:
         echo python3 {mag_concat_script} \
             --relative_best_hit_path {input.relative_best_hit_path} \
             --mag_dir {input.mag_dir} \
+            --samples {params.samples} \
+            --threshold {params.threshold} \
             --processes {threads} \
             --output_dir $outdir
           
         python3 {mag_concat_script} \
             --relative_best_hit_path {input.relative_best_hit_path} \
             --mag_dir {input.mag_dir} \
+            --samples {params.samples} \
+            --threshold {params.threshold} \
             --processes {threads} \
             --output_dir $outdir
         """

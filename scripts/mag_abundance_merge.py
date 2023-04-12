@@ -15,7 +15,7 @@ def read_params():
     p = argparse.ArgumentParser(description = ( 
         """ Given a relative best hit file [--relative_best_hit_file] for MAGs and associated local directory [--local_dir]
         with a given output directory [--output_dir] it transforms the relative best hit matrix into a boolean matrix
-        using a threshold [--threshold]. The various faa files are concatenated per day, this can be done in parallel 
+        using a threshold [--threshold]. The various faa files are concatenated per sample, this can be done in parallel 
         with the [--processes] option. 
         """),
         formatter_class = argparse.ArgumentDefaultsHelpFormatter )
@@ -52,6 +52,13 @@ def read_params():
         value lesser than the threshold is denoted as absent [FALSE]. The default is set to 0. """,
         type=float,
         default=0
+    )
+    p.add_argument(
+        '-s',
+        '--samples',
+        help="""Samples names of samples that are needed, if all samples are needed fill in 'all' """,
+        type=str,
+        default="all"
     )
     return p.parse_args()
 
@@ -104,15 +111,15 @@ def write_faa_from_dict(dict_obj, output_file):
         f.writelines(seq_lines)
 
 
-def merge_faa(boolean_matrix, day, mag_dir, output_dir):
+def merge_faa(boolean_matrix, sample, mag_dir, output_dir):
     """
     Read the different .faa files concat those files and write the concatenated files to the out_dir. 
     """
     aa_seq_dict = {}
-    output_file = path.join(output_dir, day + '_merged_mags.faa')
+    output_file = path.join(output_dir, sample + '_merged_mags.faa')
 
-    # get list of mag files specific for each day
-    mag_files = boolean_matrix.loc[boolean_matrix[day], :].index
+    # get list of mag files specific for each sample
+    mag_files = boolean_matrix.loc[boolean_matrix[sample], :].index
 
     # Read each mag file and concatenate sequences
     for mag_file in mag_files:
@@ -131,35 +138,35 @@ def merge_faa(boolean_matrix, day, mag_dir, output_dir):
 
 def read_or_merge_faa(tasks):
     """
-    Read the previously created merged faa file for one day if this file does not exist you will create it. 
+    Read the previously created merged faa file for one sample if this file does not exist you will create it. 
     """
     
-    boolean_matrix, day, mag_dir, output_dir = tasks
-    merged_faa_day_path = path.join(output_dir, day + '_merged_mags.faa')
-    if not path.exists(merged_faa_day_path):
+    boolean_matrix, sample, mag_dir, output_dir = tasks
+    merged_faa_sample_path = path.join(output_dir, sample + '_merged_mags.faa')
+    if not path.exists(merged_faa_sample_path):
         # If the merged faa file does not exist this function will write it and return the merged faa file. 
-        merged_faa_day_file = merge_faa(boolean_matrix, day, mag_dir, output_dir)
+        merged_faa_sample_file = merge_faa(boolean_matrix, sample, mag_dir, output_dir)
     else:
-        # The merged faa file already exists so it can be read to memory and returned for final merge between all days. 
-        merged_faa_day_file = read_faa_to_dict(merged_faa_day_path)
-    return merged_faa_day_file
+        # The merged faa file already exists so it can be read to memory and returned for final merge between all samples. 
+        merged_faa_sample_file = read_faa_to_dict(merged_faa_sample_path)
+    return merged_faa_sample_file
 
-def merge_write_mags(boolean_matrix, output_dir, mag_dir, processes, threshold):
+def merge_write_mags(boolean_matrix, output_dir, mag_dir, processes, threshold, samples):
     """
-    Divide tasks into different days and get the faa files per day for intersect and merge operations.
+    Divide tasks into different samples and get the faa files per sample for intersect and merge operations.
     """
 
     manager = Manager()
     merged_dict = manager.dict()
-    days = boolean_matrix.columns
-
+    if samples == None:
+        samples = boolean_matrix.columns
     with Pool(processes) as pool:
-        # make and write a faa dir per day.
-        tasks = [(boolean_matrix, day, mag_dir, output_dir) for day in days]
+        # make and write a faa dir per sample.
+        tasks = [(boolean_matrix, sample, mag_dir, output_dir) for sample in samples]
         for faa_dict in pool.imap(read_or_merge_faa, tasks):
             merged_dict.update(faa_dict)
 
-    merged_faa_file_path = path.join(output_dir, f"all_merged_mags_{threshold}.faa")
+    merged_faa_file_path = path.join(output_dir, "all_merged_mags_{}.faa".format(threshold))
     write_faa_from_dict(merged_dict, merged_faa_file_path)
 
 ###########################################
@@ -174,6 +181,7 @@ output_dir = args.output_dir
 mag_dir = args.mag_dir
 processes = args.processes
 threshold = args.threshold
+samples = args.samples.split(',') if args.samples != 'all' else None
 
 # Read the best hit file using Pandas
 df = pd.read_csv(relative_best_hit_path, delimiter='\t', header=0, index_col=0)
@@ -181,5 +189,5 @@ boolean_matrix = create_boolean_matrix(df, threshold)
 boolean_matrix.to_csv(path.join(output_dir, 'boolean_matrix_{}.tsv'.format(threshold)) , sep='\t')
 
 # Merge and concatenate
-merge_write_mags(boolean_matrix, output_dir, mag_dir, processes, threshold)
+merge_write_mags(boolean_matrix, output_dir, mag_dir, processes, threshold, samples)
 
