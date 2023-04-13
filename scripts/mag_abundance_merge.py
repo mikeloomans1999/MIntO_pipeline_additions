@@ -116,7 +116,6 @@ def merge_faa(boolean_matrix, sample, mag_dir, output_dir):
     Read the different .faa files concat those files and write the concatenated files to the out_dir. 
     """
     aa_seq_dict = {}
-    output_file = path.join(output_dir, sample + '_merged_mags.faa')
 
     # get list of mag files specific for each sample
     mag_files = boolean_matrix.loc[boolean_matrix[sample], :].index
@@ -128,15 +127,14 @@ def merge_faa(boolean_matrix, sample, mag_dir, output_dir):
         if faa_file_path:
             mag_dict = read_faa_to_dict(faa_file_path)
             # Merge dictionaries without duplicates
-            aa_seq_dict.update(mag_dict) # will keep last entry. 
+            aa_seq_dict.update(mag_dict) # will keep latest entry. 
         elif "Unknown" not in mag_file:
             print(mag_file, "does not exist in given mag directory")
 
-    # Write aa_seq_dict to output file
-    write_faa_from_dict(aa_seq_dict, output_file)
+    # Return aa_seq_dict with the output file. 
     return aa_seq_dict
 
-def read_or_merge_faa(tasks):
+def read_merge_faa(tasks):
     """
     Read the previously created merged faa file for one sample if this file does not exist you will create it. 
     """
@@ -146,6 +144,7 @@ def read_or_merge_faa(tasks):
     if not path.exists(merged_faa_sample_path):
         # If the merged faa file does not exist this function will write it and return the merged faa file. 
         merged_faa_sample_file = merge_faa(boolean_matrix, sample, mag_dir, output_dir)
+        write_faa_from_dict(merged_faa_sample_file, merged_faa_sample_path)
     else:
         # The merged faa file already exists so it can be read to memory and returned for final merge between all samples. 
         merged_faa_sample_file = read_faa_to_dict(merged_faa_sample_path)
@@ -163,10 +162,12 @@ def merge_write_mags(boolean_matrix, output_dir, mag_dir, processes, threshold, 
     with Pool(processes) as pool:
         # make and write a faa dir per sample.
         tasks = [(boolean_matrix, sample, mag_dir, output_dir) for sample in samples]
-        for faa_dict in pool.imap(read_or_merge_faa, tasks):
+        for faa_dict in pool.imap(read_merge_faa, tasks):
             merged_dict.update(faa_dict)
 
     merged_faa_file_path = path.join(output_dir, "all_merged_mags_{}.faa".format(threshold))
+    
+    # The merged dict is create depending on what samples you want to have, so if you don't want to you have all samples all only includes the sequences from your files.
     write_faa_from_dict(merged_dict, merged_faa_file_path)
 
 ###########################################
