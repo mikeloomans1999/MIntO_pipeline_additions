@@ -6,7 +6,6 @@ from os import makedirs, path
 from multiprocessing import Pool, Manager
 import pandas as pd
 
-
 ####################
 # Define functions #
 ####################
@@ -16,7 +15,9 @@ def read_params():
         """ Given a relative best hit file [--relative_best_hit_file] for MAGs and associated local directory [--local_dir]
         with a given output directory [--output_dir] it transforms the relative best hit matrix into a boolean matrix
         using a threshold [--threshold]. The various faa files are concatenated per sample, this can be done in parallel 
-        with the [--processes] option. 
+        with the [--processes] option. A specific subset of samples can be provdided with the [--samples] option, 
+        if none are mentioned or "all" is entered this script will concatenate all the files in the merged_file.faa and 
+        produce .faa files for each sample.
         """),
         formatter_class = argparse.ArgumentDefaultsHelpFormatter )
     

@@ -130,3 +130,4 @@ dmypy.json
 
 # Personal data that was used. 
 script_output/
+.snakemakeþ
