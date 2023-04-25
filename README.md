@@ -1,1 +1,6 @@
 # MIntO_pipeline_additions
+
+The first rule, create_boolean_matrix, takes as input a relative_best_hit_path and a mag_dir, which specify the paths to two directories containing input data files. The rule then executes a Python script mag_abundance_merge.py that concatenates and merges the input data files, and generates two output files: boolean_matrix_path and merged_days_path. These files are stored in the output section of the rule definition. The params section contains the value of threshold and samples which are used as input to the Python script. The rule is executed with a specified number of threads using the threads section.
+
+The second rule, beta_alpha_diversity, takes as input relative_best_hit_path, which specifies the path to an input data file. The rule then executes an R script alpha_beta_diversity.R that computes alpha and beta diversity metrics from the input data and generates two output files: beta_diversity_path and alpha_diversity_path. These files are stored in the output section of the rule definition. The params section contains the value of beta_diversity_metric, which is used as input to the R script. The rule is executed within a specified conda environment defined in the conda section.
+
